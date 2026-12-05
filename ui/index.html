@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>NeuroMoP v2 · Instruction builder</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/workbench.css"><script defer src="/workbench.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 36 30"><path d="M2 18h7l4-12 6 19 4-14 3 7h8"/></svg></span>NeuroMoP <span class="version">v2</span></div>
+  <span class="appname">Instruction builder</span>
+  <button class="guide-link" id="guideOpen"><span data-icon="book"></span> Protocol guide</button>
+</header>
+<div class="workspace">
+  <aside class="sidebar" id="sidebar" aria-label="Command library">
+    <div class="sidehead"><h2>Command library</h2><button class="rail-close icon-button" id="railClose" aria-label="Close command library">×</button></div>
+    <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="Filter commands" placeholder="Filter commands…" autocomplete="off"><kbd>/</kbd></label>
+    <nav id="library" aria-label="Commands by subsystem"></nav>
+  </aside>
+  <button id="railShade" aria-label="Close command library" hidden></button>
+  <main id="main">
+    <div class="mainhead">
+      <button class="mobile-library" id="railOpen"><span data-icon="menu"></span> Command library</button>
+      <div class="crumb" id="breadcrumb"></div>
+      <h1 id="opTitle">Instruction builder</h1>
+      <p id="opDesc" class="lede"></p>
+      <div id="opName" class="opname"></div>
+    </div>
+    <div class="columns">
+      <section class="card editor" aria-labelledby="controlsHeading">
+        <div class="cardhead"><h2 id="controlsHeading"><span data-icon="sliders"></span>Payload controls</h2><span id="payloadSize" class="badge"></span></div>
+        <div id="controls" class="controlbody"></div><div id="mapping" class="mapping" hidden></div>
+        <div id="notes"></div>
+      </section>
+      <section class="card output" aria-labelledby="outputHeading">
+        <div class="cardhead"><h2 id="outputHeading"><span data-icon="code"></span>Encoded instruction</h2><span id="wordSize" class="badge"></span></div>
+        <div class="readout">
+          <div class="wirelabel">SERIAL_IN <span>MSB first <span aria-hidden="true">→</span></span></div>
+          <div id="bitWord" class="bitword"></div>
+          <div id="legend" class="legend"><span><i class="dot opcode"></i>Opcode</span><span><i class="dot payload"></i>Payload</span></div>
+        </div>
+        <div class="outputbody"><table id="fieldTable"><thead><tr><th>Field</th><th>Range</th><th>Bits</th></tr></thead><tbody id="fieldRows"></tbody></table>
+          <div class="outputs"><button class="primary" id="copyBits"><span data-icon="copy"></span>Copy bits</button><button class="secondary" id="copySV">Copy SV literal</button>
+          <div class="exportwrap"><button class="secondary" id="exportOpen" aria-expanded="false" aria-controls="exportMenu"><span data-icon="download"></span>Export</button><div id="exportMenu" class="exportmenu" hidden><button id="exportJson">Instruction (.json)</button><button id="exportCsv">Clock cycles (.csv)</button></div></div></div>
+        </div>
+      </section>
+    </div>
+    <section class="card timing" aria-labelledby="timingHeading">
+      <div class="cardhead"><h2 id="timingHeading"><span data-icon="wave"></span>Serial timing</h2><span id="cycleCount" class="badge"></span></div>
+      <div id="timingContent"></div>
+    </section>
+  </main>
+</div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="modalhead"><div><div class="crumb">NeuroMoP v2</div><h2 id="guideTitle">Protocol guide</h2></div><button class="icon-button" data-close aria-label="Close guide">×</button></div>
+  <div class="guidebody">
+    <h3>Building an input command</h3><p>Choose a command in the library, then edit its payload. The display follows wire order from left to right. Channel masks are editable by individual bit. Numeric fields accept decimal, <code>0x</code> hex, or <code>0b</code> binary. Revisit a command to recover its last valid controls during this session.</p>
+    <h3>Driving the pins</h3>
+    <table><thead><tr><th>Phase</th><th>CONFIG_EN</th><th>SERIAL_IN</th></tr></thead><tbody>
+    <tr><td>Lead-in</td><td>1</td><td>0 for one clock</td></tr><tr><td>Opcode</td><td>1</td><td>5 bits, MSB first</td></tr><tr><td>Payload</td><td>1</td><td>0–12 bits, MSB first</td></tr><tr><td>Release</td><td>0</td><td>Unspecified</td></tr></tbody></table>
+    <p>The global clock target is approximately 8 MHz. The falling configuration strobe commits a register write. For ADC start and digital test, release immediately after the fifth opcode bit. Each timing column represents one clock period. The release column marks deassertion. Its displayed width does not specify a minimum inter-command gap.</p>
+    <h3>Copying &amp; exporting</h3><p><b>Copy bits</b> copies the opcode and payload as contiguous digits. <b>Copy SV literal</b> adds the exact SystemVerilog width. JSON includes the operation, values, instruction, and clock-cycle schedule. CSV lists the pin values per cycle. A blank SERIAL_IN on release means unspecified.</p>
+    <h3>Output framing</h3><p>ADC serializers use one SYNC lead-in pulse and then send 10 data bits per channel. Digital telemetry currently holds the shared SYNC pad high for a lead-in and 72 data clocks. Wait for selected left-bank ADC readout to finish before requesting telemetry.</p>
+    <a href="/operations.md" target="_blank" rel="noopener">Open the supplied architecture specification ↗</a>
+  </div>
+</dialog>
+<dialog id="pixelMap" aria-labelledby="mapTitle"><div class="modalhead"><div><div class="crumb">Global pixel address</div><h2 id="mapTitle">Choose an electrode</h2></div><button class="icon-button" data-close aria-label="Close address map">×</button></div><div class="guidebody">
+<p>Each row spans 16 consecutive global IDs. The first eight select the left bank and the next eight select the right bank.</p><div class="mapkey"><span><i></i> Left bank</span><span><i></i> Right bank</span></div><div class="pixelgrid" id="pixelGrid"></div></div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<noscript>Enable JavaScript to use the interactive controls.</noscript>
+</body></html>
