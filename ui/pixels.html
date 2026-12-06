@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroMoP v2 · Pixel programmer</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/pixels.css"><script defer src="/pixels.js"></script>
+</head><body>
+<header class="appbar"><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 36 30"><path d="M2 18h7l4-12 6 19 4-14 3 7h8"/></svg></span>NeuroMoP <span class="version">v2</span></div><span class="divider"></span><span class="application">Array configuration</span><nav><a href="/">Instruction builder ↗</a><button id="helpButton">Guide</button></nav></header>
+<main>
+  <section class="titlebar"><div><h1>Pixel programmer</h1><p id="scopeHint">Choose a pixel to edit its two-bit operating mode.</p></div>
+    <div class="export-tools"><label class="sr" for="format">Export file format</label><select id="format"><option value="csv">CSV table</option><option value="mem">MEM words</option><option value="json">JSON</option></select><button id="export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span id="exportText">Export pixels</span></button></div>
+  </section>
+  <section class="workspace" aria-label="Pixel programming workspace">
+    <section class="array-card">
+      <div class="bar">
+        <div class="scope-group" role="group" aria-label="Programming scope"><button id="fullScope" aria-pressed="true" disabled>Full array</button><button id="selectedScope" aria-pressed="false" disabled>Selected pixels</button></div>
+        <label class="default-label" id="defaultLabel">Array default <select id="defaultMode" disabled></select></label>
+        <span id="queueNote" hidden>Choose a mode to queue a pixel.</span>
+      </div>
+      <div class="mapheader"><h2>Pixel array</h2><div id="summary" aria-live="polite"></div></div>
+      <div class="map">
+        <div class="bank-labels"><div><span class="bank-symbol">L</span> Left bank <code>p[3] = 0</code></div><div><span class="bank-symbol">R</span> Right bank <code>p[3] = 1</code></div></div>
+        <div id="array" role="group" aria-label="Global pixel IDs 0 to 255, arranged in rows of 16. Use arrow keys to select a pixel."></div>
+      </div>
+      <div class="legend" id="legend" aria-label="Pixel mode legend"></div>
+    </section>
+    <aside class="inspector" aria-labelledby="pixelTitle">
+      <div class="inspect-top"><span class="eyebrow">Pixel inspector</span><span id="membership"></span></div>
+      <div class="pixel-heading"><h2 id="pixelTitle">Pixel —</h2><span id="bankTag"></span></div>
+      <div class="address-line"><span>Local address</span><strong id="localDecimal">—</strong><code id="localBits"></code></div>
+      <div class="editor">
+        <h3>Operating mode</h3><p id="editHint">Choose a mode to configure this pixel.</p>
+        <div id="modeButtons" role="group" aria-label="Selected pixel operating mode"></div>
+        <button id="revert" class="revert" disabled>Use array default</button>
+      </div>
+      <section class="wire" aria-label="Selected pixel instruction"><div class="wirehead"><h3>Serial instruction</h3><span>14 bits · MSB first</span></div>
+        <div id="word"><div><code id="headerBits">—</code><span>Opcode</span></div><div><code id="addressBits">—</code><span>Local address</span></div><div><code id="modeBits">—</code><span>Mode</span></div></div>
+        <p id="emptyWord" hidden>Set a mode to generate this command.</p>
+      </section>
+      <div id="rtlView"></div>
+    </aside>
+  </section>
+  <footer><div id="footerText" role="status">Loading pixel map…</div><button id="wiringButton">Pixel switch wiring ↗</button></footer>
+</main>
+<dialog id="help"><div class="dialog-title"><h2>Programming guide</h2><button id="closeHelp" aria-label="Close guide">×</button></div>
+  <h3>Full array</h3><p>All 256 pixels start in Read mode (00). Change the array default to update every inherited pixel. Choosing a mode in the inspector pins an override, even if it matches the current default. Use <b>Use array default</b> to return one pixel to the shared setting.</p>
+  <h3>Selected pixels</h3><p>The queue starts empty. Selecting an ID opens its inspector. Choosing any mode adds one command for that ID. A second edit replaces it. <b>Remove from export</b> drops the pixel from the queue. Both programming scopes keep independent drafts in this tab.</p>
+  <h3>Map &amp; exports</h3><p>Each cell shows its decimal global ID and the two-bit wire mode. A dash means unconfigured. The rows group consecutive addresses for inspection. Use the arrow keys to move between cells. Commands export in increasing global ID order. CSV and JSON include IDs and named fields. MEM contains one 14-bit binary word per line for <code>$readmemb</code>.</p>
+  <h3 id="wiringTitle">Pixel switch wiring</h3><p>The names follow the supplied mode table. The current RTL drives <code>OP1_OUT = PIXEL_OP[0]</code> and <code>OP2_OUT = PIXEL_OP[1]</code>. The middle two codes therefore appear reversed when read as <code>{OP1_OUT, OP2_OUT}</code>. Confirm switch wiring in the analog pixel cell before applying patterns on silicon.</p>
+  <p>For each exported word, assert CONFIG_EN with SERIAL_IN = 0 for one lead-in clock, shift the 14 bits MSB first, then deassert CONFIG_EN. Each pixel is a separate transaction.</p>
+  <a href="/operations.md" target="_blank" rel="noopener">Open architecture specification ↗</a>
+</dialog></body></html>

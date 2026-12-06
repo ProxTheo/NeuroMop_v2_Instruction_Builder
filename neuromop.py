@@ -9,22 +9,28 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from protocol import catalog, encode
+from pixel_batch import pixel_catalog, export_pixels
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {
     "/": ("ui/index.html", "text/html"),
     "/workbench.css": ("ui/workbench.css", "text/css"),
     "/workbench.js": ("ui/workbench.js", "text/javascript"),
+    "/pixels": ("ui/pixels.html", "text/html"),
+    "/pixels.css": ("ui/pixels.css", "text/css"),
+    "/pixels.js": ("ui/pixels.js", "text/javascript"),
     "/operations.md": ("operations.md", "text/plain"),
 }
 
 
 class WorkbenchHandler(BaseHTTPRequestHandler):
-    def send_content(self, status, data, mime):
+    def send_content(self, status, data, mime, filename=None):
         self.send_response(status)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if filename:
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.end_headers()
         try:
             self.wfile.write(data)
@@ -38,6 +44,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/catalog":
             self.send_json(200, catalog())
+        elif path == "/api/pixels":
+            self.send_json(200, pixel_catalog())
         elif path in ASSETS:
             file, mime = ASSETS[path]
             self.send_content(200, (ROOT / file).read_bytes(), mime)
@@ -45,7 +53,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/api/encode":
+        if self.path not in ("/api/encode", "/api/pixels/export"):
             self.send_error(404)
             return
         try:
@@ -55,6 +63,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(length))
             if not isinstance(req, dict):
                 raise ValueError("Expected a command object.")
+            if self.path == "/api/pixels/export":
+                filename, body, mime = export_pixels(req)
+                self.send_content(200, body, mime, filename)
+                return
             result = encode(req.get("code"), req.get("values"), req.get("global_pixel"))
         except (ValueError, UnicodeError) as error:
             self.send_json(400, {"error": str(error)})
@@ -65,8 +77,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         pass
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(start_path="/", title="NeuroMoP v2 instruction builder"):
+    parser = argparse.ArgumentParser(description=title)
     parser.add_argument("--port", type=int, default=0, help="local port (default: choose an available port)")
     parser.add_argument("--no-browser", action="store_true", help="print the local address without opening a browser")
     args = parser.parse_args()
@@ -77,8 +89,8 @@ def main():
     except OSError as error:
         parser.exit(1, f"Could not open the local server: {error}\n")
     with server:
-        url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"NeuroMoP v2 instruction builder\n\n  {url}\n\nKeep this terminal open. Press Ctrl+C to quit.", flush=True)
+        url = f"http://127.0.0.1:{server.server_port}{start_path}"
+        print(f"{title}\n\n  {url}\n\nKeep this terminal open. Press Ctrl+C to quit.", flush=True)
         if not args.no_browser:
             try:
                 webbrowser.open(url, new=1)
